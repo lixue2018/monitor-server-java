@@ -1,0 +1,20 @@
+# 单元测试 / @SpringBootTest 使用的配置（profile: test）
+# - 使用内存 H2 数据库，MySQL 兼容模式，无需外部 MySQL
+# - ddl-auto: create-drop，每个测试上下文结束后清库
+# - monitorx.cors-enabled: false，测试环境不依赖跨域
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:fe_monitor;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+monitorx:
+  cors-enabled: false

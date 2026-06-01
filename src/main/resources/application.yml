@@ -1,0 +1,29 @@
+# monitor-server-java 主配置文件
+# - server：HTTP 端口与上下文路径
+# - spring.datasource：MySQL 连接（JPA 与 JdbcTemplate 共用）
+# - spring.jpa：Hibernate 方言与建表策略（生产建议 validate）
+# - monitorx.cors-enabled：是否开启全局 CORS（见 WebConfig）
+
+server:
+  port: ${PORT:3001}
+
+spring:
+  application:
+    name: monitor-server-java
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/fe_monitor?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+    open-in-view: false
+
+monitorx:
+  cors-enabled: ${CORS_ENABLED:true}
