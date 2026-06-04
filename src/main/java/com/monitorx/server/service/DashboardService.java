@@ -56,7 +56,7 @@ public class DashboardService {
      * API 状态、慢接口分布与 Top 页面/消息/慢接口等。
      */
     public Map<String, Object> dashboard(String apikey, int days) {
-        long since = System.currentTimeMillis() - (long) days * 24 * 60 * 60 * 1000;
+        long since = sinceDaysStart(days);
         long todayTs = LocalDate.now(ZoneId.systemDefault()).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
         String ak = apikeyClause(apikey);
         Object[] akParams = apikeyParams(apikey);
@@ -123,7 +123,7 @@ public class DashboardService {
 
     /** 按 category/type 分组统计，与 Node {@code GET /api/stats} 一致 */
     public Map<String, Object> stats(String apikey, int days) {
-        long since = System.currentTimeMillis() - (long) days * 24 * 60 * 60 * 1000;
+        long since = sinceDaysStart(days);
         String ak = apikeyClause(apikey);
         Object[] akParams = apikeyParams(apikey);
 
@@ -148,7 +148,7 @@ public class DashboardService {
 
     /** 按日计数趋势（排除 performance），与 Node {@code GET /api/trend} 一致 */
     public List<Map<String, Object>> trend(String apikey, int days) {
-        long since = System.currentTimeMillis() - (long) days * 24 * 60 * 60 * 1000;
+        long since = sinceDaysStart(days);
         String ak = apikeyClause(apikey);
         return jdbc.queryForList(
                 "SELECT DATE(FROM_UNIXTIME(ts/1000)) AS _id, COUNT(*) AS count FROM monitor_report"
@@ -202,9 +202,7 @@ public class DashboardService {
         long errorCount = typeCount.entrySet().stream()
                 .filter(e -> MonitorTypes.ERROR_CLASS_TYPES.contains(e.getKey()))
                 .mapToLong(Map.Entry::getValue).sum();
-        long apiError = typeCount.entrySet().stream()
-                .filter(e -> MonitorTypes.API_ERROR_TYPES.contains(e.getKey()))
-                .mapToLong(Map.Entry::getValue).sum();
+        long apiError = countApiErrors(since, apikey);
         long apiSlow = typeCount.getOrDefault(MonitorTypes.API_SLOW, 0L);
 
         List<Map<String, Object>> slowLevels = slowLevelDistribution(since, apikey);
@@ -379,6 +377,29 @@ public class DashboardService {
                 "SELECT apikey AS apikey, COUNT(*) AS count FROM monitor_report WHERE ts >= ? AND apikey IS NOT NULL AND apikey <> ''"
                         + " GROUP BY apikey ORDER BY count DESC LIMIT 20",
                 since
+        );
+    }
+
+    /**
+     * 近 N 天统计起点：从今天往前第 N 天的 0 点（含该日全天）。
+     * 避免滚动 168 小时窗口把边界日清晨的数据漏统计（如 api_error 在 7 天前凌晨）。
+     */
+    private static long sinceDaysStart(int days) {
+        int safeDays = Math.max(1, days);
+        return LocalDate.now(ZoneId.systemDefault())
+                .minusDays(safeDays)
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli();
+    }
+
+    /** API 错误计数（含 xhr/fetch 旧版 type） */
+    private long countApiErrors(long since, String apikey) {
+        String ak = apikeyClause(apikey);
+        return count(
+                "SELECT COUNT(*) FROM monitor_report WHERE ts >= ?" + ak
+                        + " AND type IN (" + inClause(MonitorTypes.API_ERROR_TYPES.size()) + ")",
+                bindSinceApikeyTypes(since, apikey, MonitorTypes.API_ERROR_TYPES)
         );
     }
 
