@@ -6,10 +6,17 @@
 
 server:
   port: ${PORT:3001}
+  tomcat:
+    # 录屏 events 压缩后仍可能较大，默认 2MB 会导致上报挂起或失败
+    max-http-post-size: 52428800
 
 spring:
   application:
     name: monitor-server-java
+  servlet:
+    multipart:
+      max-request-size: 52428800
+      max-file-size: 52428800
   datasource:
     url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/fe_monitor?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
     username: ${MYSQL_USER:root}

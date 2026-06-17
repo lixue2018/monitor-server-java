@@ -30,14 +30,15 @@ public final class JsonUtil {
         }
     }
 
-    /** 将对象序列化为 JSON 字符串；失败时返回 "{}" */
-    public static String writeString(Object obj) {
-        try {
-            return MAPPER.writeValueAsString(obj);
-        } catch (Exception e) {
-            return "{}";
-        }
+  /** 将对象序列化为 JSON 字符串；失败时返回 "{}" 并打日志 */
+  public static String writeString(Object obj) {
+    try {
+      return MAPPER.writeValueAsString(obj);
+    } catch (Exception e) {
+      System.err.println("[MonitorX] data_json 序列化失败: " + e.getMessage());
+      return "{}";
     }
+  }
 
     /** 创建空 ObjectNode */
     public static ObjectNode objectNode() {

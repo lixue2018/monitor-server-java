@@ -15,6 +15,10 @@ import java.util.Map;
 @Service
 public class ReportNormalizeService {
 
+    private static final int MAX_MESSAGE_LEN = 8000;
+    /** 兼容旧库 stack 为 VARCHAR(255)；完整 stack 见 data_json */
+    private static final int MAX_STACK_LEN = 240;
+
     /**
      * 将单条原始上报 Map 规范化为可持久化的实体。
      * 字段取值优先级：顶层 item → data 子对象；api_slow 类型会推导 slowLevel 与展示文案。
@@ -75,8 +79,8 @@ public class ReportNormalizeService {
         r.setType(type);
         r.setCategory(category);
         r.setStatus(status);
-        r.setMessage(message);
-        r.setStack(str(item.get("stack"), str(data.get("stack"), str(data.get("errStack"), ""))));
+        r.setMessage(truncate(message, MAX_MESSAGE_LEN));
+        r.setStack(truncate(str(item.get("stack"), str(data.get("stack"), str(data.get("errStack"), ""))), MAX_STACK_LEN));
         r.setFileName(str(item.get("fileName"), str(data.get("fileName"), str(data.get("filename"), ""))));
         r.setLineNum(firstInt(item.get("line"), data.get("line"), data.get("lineno")));
         r.setColumnNum(firstInt(item.get("column"), data.get("column"), data.get("colno")));
@@ -153,5 +157,17 @@ public class ReportNormalizeService {
             }
         }
         return defaultValue != null ? defaultValue : "";
+    }
+
+    private static String truncate(String value, int maxLen) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        if (value.length() <= maxLen) {
+            return value;
+        }
+        final String suffix = "...[truncated]";
+        int keep = Math.max(1, maxLen - suffix.length());
+        return value.substring(0, keep) + suffix;
     }
 }

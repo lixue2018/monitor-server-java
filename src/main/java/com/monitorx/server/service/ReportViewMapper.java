@@ -47,6 +47,9 @@ public final class ReportViewMapper {
         m.put("timestamp", r.getTs());
         JsonNode data = JsonUtil.readTree(r.getDataJson());
         m.put("data", JsonUtil.toMap(data));
+        if ("recordScreen".equals(r.getType()) && data.has("events") && data.get("events").isTextual()) {
+            m.put("events", data.get("events").asText());
+        }
         if (r.getCreatedAt() != null) {
             m.put("createdAt", r.getCreatedAt().toString());
         }

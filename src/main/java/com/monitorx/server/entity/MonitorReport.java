@@ -36,9 +36,11 @@ public class MonitorReport {
     private String status;
 
     @Lob
+    @Column(columnDefinition = "TEXT")
     private String message;
 
     @Lob
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String stack;
 
     @Column(name = "file_name", length = 512)
@@ -74,7 +76,7 @@ public class MonitorReport {
     @Column(name = "breadcrumbs_json", columnDefinition = "json")
     private String breadcrumbsJson;
 
-    @Column(name = "data_json", nullable = false, columnDefinition = "json")
+    @Column(name = "data_json", nullable = false, columnDefinition = "LONGTEXT")
     private String dataJson;
 
     /** 客户端上报时间戳（毫秒） */
